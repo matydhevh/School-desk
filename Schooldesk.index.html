@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c121e" />
+  <title>School Desk • Расписание</title>
+  <style>
+    :root {
+      --bg: #0c121e;
+      --surface: rgba(20, 29, 46, 0.92);
+      --surface-2: rgba(31, 44, 68, 0.95);
+      --text: #f3f6ff;
+      --muted: #98a8c7;
+      --accent: #5ce1e6;
+      --accent-2: #8b5cf6;
+      --border: rgba(255, 255, 255, 0.14);
+      --radius: 26px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 46%),
+        radial-gradient(circle at 85% 85%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .widget-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px 20px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+    .widget-card.is-break-widget {
+      background: linear-gradient(160deg, rgba(22, 34, 58, 0.96), rgba(38, 28, 66, 0.92));
+      border-color: color-mix(in srgb, var(--accent-2) 65%, transparent);
+    }
+    .widget-card:active { transform: scale(0.988); }
+
+    .weather-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .sun-glow {
+      position: absolute;
+      top: -28px;
+      right: -28px;
+      width: 130px;
+      height: 130px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 224, 102, 0.45) 0%, rgba(255, 179, 71, 0.12) 55%, transparent 72%);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .widget-card.weather-sunny .sun-glow { opacity: 1; }
+
+    .widget-content { position: relative; z-index: 3; }
+
+    .widget-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .clock-live {
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .time-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 38, 0.85);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+      font-variant-numeric: tabular-nums;
+    }
+    .time-pill .day-lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .time-pill .big-clock { font-size: 18px; font-weight: 850; color: var(--text); }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .weather-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .break-badge {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--accent-2) 26%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent-2) 60%, transparent);
+      color: #e6dcff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .widget-card.is-break-widget .break-badge { display: inline-flex; }
+
+    .lesson-title {
+      font-size: 30px;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      line-height: 1.12;
+    }
+
+    .lesson-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .today-summary {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .timer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 34px;
+      font-weight: 850;
+      color: var(--accent);
+    }
+
+    .progress-wrap { position: relative; margin-bottom: 18px; }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+      transition: width 0.25s linear;
+    }
+
+    .widget-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .next-lbl { font-size: 14px; color: var(--muted); line-height: 1.3; }
+
+    .shake-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 18px;
+    }
+    .nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .nav button.active { background: var(--surface-2); color: var(--text); }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .panel.active { display: block; }
+
+    .days {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .day-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .day-btn.active { color: #081018; background: var(--accent); border-color: var(--accent); }
+
+    .lesson-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 10px;
+      align-items: center;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      margin-bottom: 8px;
+    }
+    .lesson-item.is-break {
+      border: 1px dashed color-mix(in srgb, var(--accent-2) 65%, transparent);
+      background: color-mix(in srgb, var(--accent-2) 10%, transparent);
+    }
+    .lesson-item.is-canteen {
+      border: 1px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    .lesson-item.current {
+      outline: 1.5px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+    .item-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: #081018; border-color: var(--accent); }
+    .btn.danger { border-color: rgba(255, 77, 109, 0.55); color: #ff8ea3; }
+
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    input[type="text"], input[type="time"], select, textarea {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { width: 100%; min-height: 78px; resize: vertical; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="color"] { width: 46px; height: 36px; border: 0; background: transparent; cursor: pointer; }
+
+    .palette { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .swatch { width: 34px; height: 34px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.45); cursor: pointer; }
+
+    .status-line { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 380px; background: #141d2e;
+      border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+    }
+    .modal h3 { margin: 0 0 8px; }
+    .modal p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="widget-card" id="widgetCard" title="Нажми, чтобы открыть расписание School Desk">
+      <div class="sun-glow"></div>
+      <canvas class="weather-canvas" id="weatherCanvas"></canvas>
+
+      <div class="widget-content">
+        <div class="widget-top">
+          <div class="brand-group">
+            <span class="brand-title">School Desk</span>
+            <span class="clock-live" id="clockSec">--:--:--</span>
+          </div>
+          <div class="time-pill" id="timePill">
+            <span class="day-lbl" id="pillDay">Среда</span>
+            <span class="big-clock" id="pillTime">--:--</span>
+          </div>
+        </div>
+
+        <div class="badges-row">
+          <span class="weather-chip" id="weatherChip">❄️ Снегопад</span>
+          <span class="break-badge" id="breakBadge">Виджет перемены</span>
+        </div>
+
+        <h1 class="lesson-title" id="currentTitle">Загрузка…</h1>
+        <div class="lesson-meta">
+          <span id="currentRange">--:-- – --:--</span>
+          <span id="currentNote">—</span>
+        </div>
+        <div class="today-summary" id="todaySummary">Сегодня: —</div>
+
+        <div class="timer-row">
+          <span id="timerLabel" style="font-size:15px;color:var(--muted)">До конца</span>
+          <span class="timer" id="timerValue">00:00</span>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div class="widget-bottom">
+          <span class="next-lbl" id="nextPreview">Далее: —</span>
+          <button class="shake-btn" id="shakeBtn" type="button" onclick="event.stopPropagation(); shakeWeather();">Стряхнуть</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="active" data-tab="schedule">Расписание</button>
+      <button data-tab="editor">Редактор</button>
+      <button data-tab="profile">Профиль</button>
+    </nav>
+
+    <section class="panel active" id="tab-schedule">
+      <div class="status-line" id="saveStatus">School Desk • Сохранено локально</div>
+      <div class="days" id="dayTabs"></div>
+      <div id="scheduleList"></div>
+    </section>
+
+    <section class="panel" id="tab-editor">
+      <div class="status-line" id="editModeLabel">Режим: новое занятие</div>
+      <label>День недели <select id="editDay"></select></label>
+      <label>Название занятия / предмета <input type="text" id="editTitle" placeholder="Например: Карате" /></label>
+      <div class="row">
+        <label style="flex:1">Начало <input type="time" id="editStart" value="15:00" /></label>
+        <label style="flex:1">Конец <input type="time" id="editEnd" value="16:00" /></label>
+      </div>
+      <label>Кабинет / формат / заметка <input type="text" id="editNote" placeholder="Репетитор / Компьютерная академия / Каб. 18" /></label>
+      <div class="row">
+        <button class="btn primary" onclick="requestSaveLesson()">Сохранить</button>
+        <button class="btn" onclick="cancelEditMode()">Отменить правку</button>
+      </div>
+      <div class="row">
+        <button class="btn danger" onclick="requestResetAll()">Сбросить всё по умолчанию</button>
+        <button class="btn" onclick="requestRestoreBackup()">Восстановить бэкап</button>
+      </div>
+      <label>
+        Экспорт / импорт расписания (JSON)
+        <textarea id="backupJson" placeholder="Нажми «Экспорт» или вставь сохранённый JSON"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn" onclick="exportBackup()">Экспорт</button>
+        <button class="btn" onclick="requestImportBackup()">Импорт</button>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-profile">
+      <div class="row">
+        <label style="flex:1">
+          Урок (на всю неделю)
+          <select id="lessonDuration">
+            <option value="10">10 мин</option>
+            <option value="20">20 мин</option>
+            <option value="30">30 мин</option>
+            <option value="40">40 мин</option>
+            <option value="45" selected>45 мин</option>
+          </select>
+        </label>
+        <label style="flex:1">
+          Перемена между уроками
+          <select id="breakDuration">
+            <option value="10" selected>10 мин</option>
+            <option value="15">15 мин</option>
+            <option value="20">20 мин</option>
+            <option value="25">25 мин</option>
+            <option value="30">30 мин</option>
+            <option value="35">35 мин</option>
+            <option value="40">40 мин</option>
+            <option value="45">45 мин</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" onclick="requestApplyDurationsToWeek()">Применить длительность на всю неделю</button>
+      </div>
+
+      <label>
+        Климат / погода
+        <select id="weatherMode">
+          <option value="auto">Авто по сезону (весна/осень — листья, лето — солнце, зима — снег)</option>
+          <option value="snow">Снегопад (зима, питомцы укутаны)</option>
+          <option value="leaves">Листопад</option>
+          <option value="rain">Дождь</option>
+          <option value="sunny">Солнечно / ясно</option>
+        </select>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" id="petsEnabled" checked />
+        Питомцы (карандаш, линейка, книжечка) бегают и залазят на виджет
+      </label>
+
+      <div class="palette">
+        <button class="swatch" style="background:#0c121e" onclick="applyPreset('dark')" title="Тёмный"></button>
+        <button class="swatch" style="background:#eef3fa" onclick="applyPreset('light')" title="Светлый"></button>
+        <button class="swatch" style="background:#5ce1e6" onclick="applyPreset('cyan')" title="Бирюза"></button>
+        <button class="swatch" style="background:#ff4d6d" onclick="applyPreset('red')" title="Красный"></button>
+      </div>
+
+      <div class="row">
+        <label style="flex:1">Фон <input type="color" id="colorBg" /></label>
+        <label style="flex:1">Текст <input type="color" id="colorText" /></label>
+        <label style="flex:1">Акцент <input type="color" id="colorAccent" /></label>
+      </div>
+
+      <label>Скорость осадков: <span id="snowSpeedVal">1.0</span>
+        <input type="range" id="snowSpeed" min="0" max="3" step="0.2" value="1" />
+      </label>
+
+      <label>Количество частиц: <span id="snowCountVal">36</span>
+        <input type="range" id="snowCount" min="0" max="90" step="2" value="36" />
+      </label>
+
+      <button class="btn primary" onclick="requestProfileSave()">Сохранить настройки</button>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal">
+      <h3>Подтверждение</h3>
+      <p id="confirmText">Применить изменения?</p>
+      <div class="row" style="justify-content:flex-end;margin:0">
+        <button class="btn" id="cancelConfirm">Отмена</button>
+        <button class="btn primary" id="okConfirm">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+    const STORAGE_KEY = "school_desk_v2";
+    const BACKUP_KEY = "school_desk_v2_backup";
+    const CANTEEN_MINUTES = 15;
+
+    const SCHOOL_RAW = {
+      "Понедельник": [["Фіз-ра","—"],["Математика","29"],["Укр. мова","26"],["Англ. мова","24"],["Пізнаємо природу","17"]],
+      "Вторник": [["Укр. мова","26"],["Мистецтво","26"],["Математика","18"],["Англ. мова","24"],["Основи здоров'я","28"],["Історія","18"]],
+      "Среда": [["Математика","26"],["Географія","34"],["Фіз-ра","8"],["Виховна година","—"],["Зарубіжна л-ра","29"],["Англ. мова","24"],["Трудове навчання","—"]],
+      "Четверг": [["Укр. мова","26"],["Інформатика","25"],["Фіз-ра","—"],["Математика","18"],["Українська література","26"],["Історія","18"]],
+      "Пятница": [["Зарубіжна л-ра","29"],["Математика","12"],["Укр. мова","26"],["Англ. мова","24"],["Етика","28"],["Робототехніка","25"]],
+      "Суббота": [],
+      "Воскресенье": []
+    };
+
+    function toMin(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+    function toHHMM(totalMin) {
+      const m = ((totalMin % 1440) + 1440) % 1440;
+      return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    }
+
+    function buildSchoolDay(day, lessonMin, breakMin) {
+      const rows = SCHOOL_RAW[day] || [];
+      const out = [];
+      let cursor = toMin("08:00");
+
+      rows.forEach(([title, room], idx) => {
+        const start = cursor;
+        const end = start + lessonMin;
+        out.push({
+          title,
+          start: toHHMM(start),
+          end: toHHMM(end),
+          note: room === "—" ? "Школа" : `Каб. ${room}`,
+          isBreak: title === "Виховна година",
+          isSchoolLesson: true,
+          isCanteen: false
+        });
+        cursor = end;
+
+        if (idx < rows.length - 1) {
+          // Столовая всегда после 2-го урока — 15 минут
+          const isCanteen = idx === 1;
+          const gap = isCanteen ? CANTEEN_MINUTES : breakMin;
+          out.push({
+            title: isCanteen ? "Столовая" : "Перемена",
+            start: toHHMM(cursor),
+            end: toHHMM(cursor + gap),
+            note: isCanteen ? `Столовая • перемена ${CANTEEN_MINUTES} мин` : `Перемена ${gap} мин`,
+            isBreak: true,
+            isSchoolLesson: false,
+            isCanteen
+          });
+          cursor += gap;
+        }
+      });
+
+      return out;
+    }
+
+    function getSeasonKey(date = new Date()) {
+      const m = date.getMonth() + 1;
+      if (m >= 3 && m <= 5) return "spring";
+      if (m >= 6 && m <= 8) return "summer";
+      if (m >= 9 && m <= 11) return "autumn";
+      return "winter";
+    }
+
+    function getEffectiveWeather(profile, date = new Date()) {
+      if (profile.weatherMode && profile.weatherMode !== "auto") return profile.weatherMode;
+      const season = getSeasonKey(date);
+      if (season === "spring" || season === "autumn") return "leaves";
+      if (season === "summer") return "sunny";
+      return "snow";
+    }
+
+    function buildDefaultState(lessonMin = 45, breakMin = 10) {
+      const schedule = {
+        "Понедельник": [
+          ...buildSchoolDay("Понедельник", lessonMin, breakMin),
+          { title: "Карате", start: "17:00", end: "18:30", note: "Тренировка", isBreak: false, isSchoolLesson: false }
+        ],
+        "Вторник": [
+          ...buildSchoolDay("Вторник", lessonMin, breakMin),
+          { title: "Математика", start: "15:00", end: "16:00", note: "Репетитор", isBreak: false, isSchoolLesson: false },
+          { title: "Английский", start: "17:00", end: "18:00", note: "Репетитор", isBreak: false, isSchoolLesson: false }
+        ],
+        "Среда": [
+          ...buildSchoolDay("Среда", lessonMin, breakMin),
+          { title: "Карате", start: "17:00", end: "18:30", note: "Тренировка", isBreak: false, isSchoolLesson: false }
+        ],
+        "Четверг": [
+          ...buildSchoolDay("Четверг", lessonMin, breakMin),
+          { title: "Математика (онлайн)", start: "15:15", end: "16:15", note: "Репетитор • онлайн • без перемен", isBreak: false, isSchoolLesson: false },
+          { title: "Английский (онлайн)", start: "17:00", end: "18:00", note: "Репетитор • онлайн • без перемен", isBreak: false, isSchoolLesson: false }
+        ],
+        "Пятница": [
+          ...buildSchoolDay("Пятница", lessonMin, breakMin),
+          { title: "Карате", start: "17:00", end: "18:30", note: "Тренировка", isBreak: false, isSchoolLesson: false }
+        ],
+        "Суббота": [],
+        "Воскресенье": [
+          { title: "Компьютерная академия", start: "15:00", end: "16:30", note: "Компьютерная академия • 1 часть", isBreak: false, isSchoolLesson: false },
+          { title: "Перемена", start: "16:30", end: "16:40", note: "Компьютерная академия • перерыв", isBreak: true, isSchoolLesson: false },
+          { title: "Компьютерная академия", start: "16:40", end: "18:00", note: "Компьютерная академия • 2 часть", isBreak: false, isSchoolLesson: false }
+        ]
+      };
+      for (const d of DAYS) schedule[d].sort((a, b) => a.start.localeCompare(b.start));
+      return {
+        schedule,
+        profile: {
+          bg: "#0c121e",
+          text: "#f3f6ff",
+          accent: "#5ce1e6",
+          snowSpeed: 1,
+          snowCount: 36,
+          weatherMode: "auto",
+          petsEnabled: true,
+          lessonDuration: lessonMin,
+          breakDuration: breakMin,
+          lastSeason: getSeasonKey()
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.schedule && parsed.profile) return parsed;
+        }
+      } catch {}
+      try {
+        const bak = localStorage.getItem(BACKUP_KEY);
+        if (bak) {
+          const parsed = JSON.parse(bak);
+          if (parsed && parsed.schedule && parsed.profile) return parsed;
+        }
+      } catch {}
+      return buildDefaultState(45, 10);
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      localStorage.setItem(BACKUP_KEY, serialized);
+      const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("saveStatus").textContent = `School Desk • Сохранено в ${t}`;
+    }
+
+    let state = loadState();
+    const currentSeason = getSeasonKey();
+    if (state.profile.lastSeason && state.profile.lastSeason !== currentSeason) {
+      state.profile.weatherMode = "auto";
+    }
+    state.profile.lastSeason = currentSeason;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    let selectedDay = DAYS[(new Date().getDay() + 6) % 7];
+    let editingTarget = null;
+    let pendingAction = null;
+
+    function openConfirm(text, action) {
+      pendingAction = action;
+      document.getElementById("confirmText").textContent = text;
+      document.getElementById("confirmModal").classList.add("open");
+    }
+    document.getElementById("cancelConfirm").onclick = () => { pendingAction = null; document.getElementById("confirmModal").classList.remove("open"); };
+    document.getElementById("okConfirm").onclick = () => { if (pendingAction) pendingAction(); pendingAction = null; document.getElementById("confirmModal").classList.remove("open"); };
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      };
+    });
+    document.getElementById("widgetCard").onclick = () => document.querySelector('.nav button[data-tab="schedule"]').click();
+
+    function applyWeatherBadge() {
+      const w = getEffectiveWeather(state.profile);
+      const card = document.getElementById("widgetCard");
+      card.classList.toggle("weather-sunny", w === "sunny");
+      const modePrefix = state.profile.weatherMode === "auto" ? "Авто • " : "";
+      const map = { snow: "❄️ Снегопад", leaves: "🍂 Листопад", rain: "🌧 Дождь", sunny: "☀️ Ясно / солнечно" };
+      document.getElementById("weatherChip").textContent = modePrefix + (map[w] || "❄️ Снегопад");
+      document.getElementById("shakeBtn").textContent = w === "leaves" ? "Сдуть листья" : w === "rain" ? "Стряхнуть капли" : "Стряхнуть";
+    }
+
+    function applyProfileToDOM() {
+      const p = state.profile;
+      document.documentElement.style.setProperty("--bg", p.bg);
+      document.documentElement.style.setProperty("--text", p.text);
+      document.documentElement.style.setProperty("--accent", p.accent);
+      document.getElementById("lessonDuration").value = String(p.lessonDuration || 45);
+      document.getElementById("breakDuration").value = String(p.breakDuration || 10);
+      document.getElementById("weatherMode").value = p.weatherMode || "auto";
+      document.getElementById("petsEnabled").checked = p.petsEnabled !== false;
+      document.getElementById("colorBg").value = p.bg;
+      document.getElementById("colorText").value = p.text;
+      document.getElementById("colorAccent").value = p.accent;
+      document.getElementById("snowSpeed").value = p.snowSpeed;
+      document.getElementById("snowSpeedVal").textContent = Number(p.snowSpeed).toFixed(1);
+      document.getElementById("snowCount").value = p.snowCount;
+      document.getElementById("snowCountVal").textContent = p.snowCount;
+      applyWeatherBadge();
+      syncParticlesCount();
+    }
+
+    function requestApplyDurationsToWeek() {
+      const lessonMin = parseInt(document.getElementById("lessonDuration").value, 10);
+      const breakMin = parseInt(document.getElementById("breakDuration").value, 10);
+      openConfirm(`Пересобрать школьные уроки (${lessonMin} мин), перемены (${breakMin} мин) и столовую (15 мин после 2-го урока) на всю неделю?`, () => {
+        const fresh = buildDefaultState(lessonMin, breakMin);
+        state.schedule = fresh.schedule;
+        state.profile.lessonDuration = lessonMin;
+        state.profile.breakDuration = breakMin;
+        saveState();
+        renderSchedule();
+        tick();
+      });
+    }
+
+    function applyPreset(name) {
+      if (name === "dark") state.profile = { ...state.profile, bg: "#0c121e", text: "#f3f6ff", accent: "#5ce1e6" };
+      if (name === "light") state.profile = { ...state.profile, bg: "#eef3fa", text: "#0f1726", accent: "#2563eb" };
+      if (name === "cyan") state.profile = { ...state.profile, bg: "#07131a", text: "#effcff", accent: "#38f9d7" };
+      if (name === "red") state.profile = { ...state.profile, bg: "#140a0e", text: "#fff5f7", accent: "#ff4d6d" };
+      applyProfileToDOM();
+    }
+
+    document.getElementById("snowSpeed").oninput = e => { document.getElementById("snowSpeedVal").textContent = Number(e.target.value).toFixed(1); };
+    document.getElementById("snowCount").oninput = e => { document.getElementById("snowCountVal").textContent = e.target.value; };
+
+    function requestProfileSave() {
+      openConfirm("Сохранить настройки климата, питомцев и палитры?", () => {
+        state.profile = {
+          ...state.profile,
+          lessonDuration: parseInt(document.getElementById("lessonDuration").value, 10),
+          breakDuration: parseInt(document.getElementById("breakDuration").value, 10),
+          weatherMode: document.getElementById("weatherMode").value,
+          petsEnabled: document.getElementById("petsEnabled").checked,
+          bg: document.getElementById("colorBg").value,
+          text: document.getElementById("colorText").value,
+          accent: document.getElementById("colorAccent").value,
+          snowSpeed: parseFloat(document.getElementById("snowSpeed").value),
+          snowCount: parseInt(document.getElementById("snowCount").value, 10),
+          lastSeason: getSeasonKey()
+        };
+        saveState();
+        applyProfileToDOM();
+      });
+    }
+
+    function startEditItem(day, index) {
+      const item = state.schedule[day][index];
+      if (!item) return;
+      editingTarget = { day, index };
+      document.getElementById("editModeLabel").textContent = `Режим: правка (${day}, ${item.start}–${item.end})`;
+      document.getElementById("editDay").value = day;
+      document.getElementById("editTitle").value = item.title;
+      document.getElementById("editStart").value = item.start;
+      document.getElementById("editEnd").value = item.end;
+      document.getElementById("editNote").value = item.note || "";
+      document.querySelector('.nav button[data-tab="editor"]').click();
+    }
+
+    function cancelEditMode() {
+      editingTarget = null;
+      document.getElementById("editModeLabel").textContent = "Режим: новое занятие";
+      document.getElementById("editTitle").value = "";
+      document.getElementById("editNote").value = "";
+    }
+
+    function deleteItem(day, index) {
+      const item = state.schedule[day][index];
+      if (!item) return;
+      openConfirm(`Удалить «${item.title}» (${item.start}–${item.end})?`, () => {
+        state.schedule[day].splice(index, 1);
+        saveState();
+        renderSchedule();
+        tick();
+      });
+    }
+
+    function requestSaveLesson() {
+      const day = document.getElementById("editDay").value;
+      const title = document.getElementById("editTitle").value.trim() || "Занятие";
+      const start = document.getElementById("editStart").value;
+      const end = document.getElementById("editEnd").value;
+      const note = document.getElementById("editNote").value.trim();
+      const actionText = editingTarget
+        ? `Сохранить изменения «${title}» (${start}–${end}) в ${day}?`
+        : `Добавить «${title}» (${start}–${end}) в ${day}?`;
+
+      openConfirm(actionText, () => {
+        if (editingTarget) {
+          state.schedule[editingTarget.day].splice(editingTarget.index, 1);
+          editingTarget = null;
+        }
+        const low = (title + " " + note).toLowerCase();
+        state.schedule[day].push({
+          title, start, end, note,
+          isBreak: low.includes("перемен") || low.includes("столов"),
+          isCanteen: low.includes("столов"),
+          isSchoolLesson: false
+        });
+        state.schedule[day].sort((a, b) => a.start.localeCompare(b.start));
+        saveState();
+        cancelEditMode();
+        selectedDay = day;
+        renderDayTabs();
+        renderSchedule();
+        tick();
+      });
+    }
+
+    function requestResetAll() {
+      openConfirm("Сбросить всё расписание и палитру по умолчанию? (Текущая версия останется в бэкапе)", () => {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(state));
+        state = buildDefaultState(45, 10);
+        saveState();
+        cancelEditMode();
+        applyProfileToDOM();
+        renderDayTabs();
+        renderSchedule();
+        tick();
+      });
+    }
+
+    function requestRestoreBackup() {
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (!raw) return;
+      openConfirm("Восстановить расписание и настройки из бэкапа?", () => {
+        state = JSON.parse(raw);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        cancelEditMode();
+        applyProfileToDOM();
+        renderDayTabs();
+        renderSchedule();
+        tick();
+      });
+    }
+
+    function exportBackup() { document.getElementById("backupJson").value = JSON.stringify(state); }
+
+    function requestImportBackup() {
+      const raw = document.getElementById("backupJson").value.trim();
+      if (!raw) return;
+      openConfirm("Загрузить расписание из вставленного JSON?", () => {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.schedule && parsed.profile) {
+            state = parsed;
+            saveState();
+            applyProfileToDOM();
+            renderDayTabs();
+            renderSchedule();
+            tick();
+          }
+        } catch {}
+      });
+    }
+
+    function renderDayTabs() {
+      const sel = document.getElementById("editDay");
+      sel.innerHTML = DAYS.map(d => `<option value="${d}">${d}</option>`).join("");
+      sel.value = selectedDay;
+      document.getElementById("dayTabs").innerHTML = DAYS.map(d =>
+        `<button class="day-btn ${d === selectedDay ? "active" : ""}" onclick="selectDay('${d}')">${d.slice(0, 3)}</button>`
+      ).join("");
+    }
+    function selectDay(d) { selectedDay = d; renderDayTabs(); renderSchedule(); }
+
+    function renderSchedule() {
+      const list = document.getElementById("scheduleList");
+      const items = state.schedule[selectedDay] || [];
+      if (!items.length) {
+        list.innerHTML = `<p style="color:var(--muted);margin:6px 0">Занятий нет — выходной.</p>`;
+        return;
+      }
+      const now = new Date();
+      const todayName = DAYS[(now.getDay() + 6) % 7];
+      const cur = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+      list.innerHTML = items.map((item, idx) => {
+        const isCurrent = selectedDay === todayName && cur >= toSec(item.start) && cur < toSec(item.end);
+        const cls = [
+          "lesson-item",
+          item.isCanteen ? "is-canteen" : (item.isBreak ? "is-break" : ""),
+          isCurrent ? "current" : ""
+        ].join(" ");
+        return `
+          <div class="${cls}">
+            <div>
+              <div style="font-weight:750">${item.isCanteen ? "🍽 " : ""}${item.title}</div>
+              <div style="font-size:12px;color:var(--muted)">${item.note || "Занятие"}</div>
+            </div>
+            <span style="font-size:13px;font-weight:700;color:var(--accent)">${item.start}–${item.end}</span>
+            <div class="item-actions">
+              <button class="btn" onclick="startEditItem('${selectedDay}', ${idx})">Изм.</button>
+              <button class="btn danger" onclick="deleteItem('${selectedDay}', ${idx})">Удалить</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toSec(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 3600 + m * 60; }
+    function fmtRem(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function findNextDayEvent(todayIdx, curSec) {
+      for (let offset = 1; offset <= 7; offset++) {
+        const dIdx = (todayIdx + offset) % 7;
+        const dName = DAYS[dIdx];
+        const list = state.schedule[dName] || [];
+        if (list.length > 0) {
+          const first = list[0];
+          const rem = (86400 - curSec) + (offset - 1) * 86400 + toSec(first.start);
+          return { dayName: dName, dayWord: offset === 1 ? "Завтра" : dName, item: first, rem, nextAfter: list[1] || null };
+        }
+      }
+      return null;
+    }
+
+    function tick() {
+      const now = new Date();
+      document.getElementById("clockSec").textContent = now.toLocaleTimeString("ru-RU");
+      document.getElementById("pillTime").textContent = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+      const todayIdx = (now.getDay() + 6) % 7;
+      const dayName = DAYS[todayIdx];
+      document.getElementById("pillDay").textContent = dayName;
+
+      const items = state.schedule[dayName] || [];
+      const cur = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const card = document.getElementById("widgetCard");
+
+      if (items.length) {
+        const leftCount = items.filter(it => toSec(it.end) > cur).length;
+        document.getElementById("todaySummary").textContent =
+          `Сегодня: ${items[0].start} – ${items[items.length - 1].end} • осталось ${leftCount} из ${items.length}`;
+      } else {
+        document.getElementById("todaySummary").textContent = "Сегодня: выходной";
+      }
+
+      let current = null;
+      for (let i = 0; i < items.length; i++) {
+        const s = toSec(items[i].start), e = toSec(items[i].end);
+        if (cur >= s && cur < e) {
+          current = { type: items[i].isBreak ? "break" : "lesson", item: items[i], start: s, end: e, rem: e - cur, pct: ((cur - s) / Math.max(1, e - s)) * 100, next: items[i + 1] || null };
+          break;
+        }
+        if (cur < s) {
+          const prevEnd = i > 0 ? toSec(items[i - 1].end) : Math.max(0, s - 600);
+          current = { type: i > 0 ? "break" : "before", item: items[i], start: prevEnd, end: s, rem: s - cur, pct: ((cur - prevEnd) / Math.max(1, s - prevEnd)) * 100 };
+          break;
+        }
+      }
+
+      if (current && current.type === "lesson") {
+        card.classList.remove("is-break-widget");
+        document.getElementById("currentTitle").textContent = current.item.title;
+        document.getElementById("currentRange").textContent = `${current.item.start} – ${current.item.end}`;
+        document.getElementById("currentNote").textContent = current.item.note || "Занятие";
+        document.getElementById("timerLabel").textContent = "До конца";
+        document.getElementById("timerValue").textContent = fmtRem(current.rem);
+        document.getElementById("progressFill").style.width = `${Math.min(100, Math.max(0, current.pct))}%`;
+        if (current.next) {
+          document.getElementById("nextPreview").textContent = `Далее: ${current.next.title} (${current.next.start})`;
+        } else {
+          const nDay = findNextDayEvent(todayIdx, cur);
+          document.getElementById("nextPreview").textContent = nDay ? `${nDay.dayWord}: ${nDay.item.title} (${nDay.item.start})` : "Далее: —";
+        }
+      } else if (current && current.type === "break") {
+        card.classList.add("is-break-widget");
+        const isCanteen = current.item.isCanteen;
+        document.getElementById("currentTitle").textContent = isCanteen ? "Столовая (15 мин)" : "Перемена";
+        document.getElementById("currentRange").textContent = `${current.item.start} – ${current.item.end}`;
+        document.getElementById("currentNote").textContent = current.next ? `Следующий: ${current.next.title}` : `Следующий: ${current.item.title}`;
+        document.getElementById("timerLabel").textContent = "До урока";
+        document.getElementById("timerValue").textContent = fmtRem(current.rem);
+        document.getElementById("progressFill").style.width = `${Math.min(100, Math.max(0, current.pct))}%`;
+        const nxt = current.next || current.item;
+        document.getElementById("nextPreview").textContent = `Далее: ${nxt.title} (${nxt.start})`;
+      } else if (current && current.type === "before") {
+        card.classList.remove("is-break-widget");
+        document.getElementById("currentTitle").textContent = `Скоро: ${current.item.title}`;
+        document.getElementById("currentRange").textContent = `Начало в ${current.item.start}`;
+        document.getElementById("currentNote").textContent = current.item.note || "Ожидание";
+        document.getElementById("timerLabel").textContent = "До урока";
+        document.getElementById("timerValue").textContent = fmtRem(current.rem);
+        document.getElementById("progressFill").style.width = `${Math.min(100, Math.max(0, current.pct))}%`;
+        document.getElementById("nextPreview").textContent = `Далее: ${current.item.title} (${current.item.start}–${current.item.end})`;
+      } else {
+        card.classList.remove("is-break-widget");
+        const nextDay = findNextDayEvent(todayIdx, cur);
+        if (nextDay) {
+          document.getElementById("currentTitle").textContent = `${nextDay.dayWord}: ${nextDay.item.title}`;
+          document.getElementById("currentRange").textContent = `${nextDay.item.start} – ${nextDay.item.end}`;
+          document.getElementById("currentNote").textContent = nextDay.item.note || "Первое занятие";
+          document.getElementById("timerLabel").textContent = `До ${nextDay.dayWord.toLowerCase()} (до урока)`;
+          document.getElementById("timerValue").textContent = fmtRem(nextDay.rem);
+          document.getElementById("progressFill").style.width = "0%";
+          document.getElementById("nextPreview").textContent = nextDay.nextAfter
+            ? `Потом: ${nextDay.nextAfter.title} (${nextDay.nextAfter.start})`
+            : `День: ${nextDay.dayName}`;
+        } else {
+          document.getElementById("currentTitle").textContent = "Занятий нет";
+          document.getElementById("currentRange").textContent = "—";
+          document.getElementById("currentNote").textContent = "Пустое расписание";
+          document.getElementById("timerValue").textContent = "00:00";
+          document.getElementById("progressFill").style.width = "0%";
+          document.getElementById("nextPreview").textContent = "Далее: —";
+        }
+      }
+    }
+
+    const canvas = document.getElementById("weatherCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [], topPile = [], botPile = [], pillPile = [], barPile = [];
+
+    const pets = [
+      { kind: "pencil", x: 60, y: 120, dir: 1, speed: 0.75, targetSurface: "bottom" },
+      { kind: "ruler",  x: 180, y: 120, dir: -1, speed: 0.55, targetSurface: "pill" },
+      { kind: "book",   x: 290, y: 120, dir: 1, speed: 0.65, targetSurface: "bar" }
+    ];
+
+    function relRect(el) {
+      const c = canvas.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      return { left: r.left - c.left, right: r.right - c.left, top: r.top - c.top, bottom: r.bottom - c.top };
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const n = Math.max(1, Math.floor(canvas.width / 6));
+      topPile = new Array(n).fill(0);
+      botPile = new Array(n).fill(0);
+      pillPile = new Array(n).fill(0);
+      barPile = new Array(n).fill(0);
+    }
+
+    function syncParticlesCount() {
+      const w = getEffectiveWeather(state.profile);
+      const target = w === "sunny" ? 0 : (state.profile.snowCount ?? 36);
+      const leafColors = ["#f59e0b", "#ea580c", "#eab308", "#dc2626"];
+      while (particles.length < target) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1.8 + Math.random() * 2.5,
+          vy: w === "rain" ? 5.2 + Math.random() * 3.2 : 0.75 + Math.random() * 1.15,
+          vx: w === "rain" ? -0.6 : (Math.random() - 0.5) * 0.9,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.08,
+          color: leafColors[particles.length % leafColors.length]
+        });
+      }
+      if (particles.length > target) particles.length = target;
+    }
+
+    function shakeWeather() {
+      topPile.fill(0); botPile.fill(0); pillPile.fill(0); barPile.fill(0);
+      particles.forEach(p => { p.y = Math.random() * 24; });
+      pets.forEach(pet => { pet.targetSurface = ["bottom", "pill", "bar"][Math.floor(Math.random() * 3)]; });
+    }
+
+    let lastShake = 0;
+    window.addEventListener("devicemotion", e => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      if (Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0) > 26 && Date.now() - lastShake > 900) {
+        lastShake = Date.now(); shakeWeather();
+      }
+    });
+
+    function drawSurfacePile(pile, left, right, baseY, dir, color) {
+      const i0 = Math.max(0, Math.floor(left / 6));
+      const i1 = Math.min(pile.length - 1, Math.ceil(right / 6));
+      if (i1 <= i0) return;
+      ctx.beginPath();
+      ctx.moveTo(i0 * 6, baseY);
+      for (let i = i0; i <= i1; i++) ctx.lineTo(i * 6, baseY + dir * pile[i]);
+      ctx.lineTo(i1 * 6, baseY);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function drawEyes(x, y, dir) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x - 3.5 * dir, y, 2.8, 0, Math.PI * 2);
+      ctx.arc(x + 3.5 * dir, y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b1020";
+      ctx.beginPath();
+      ctx.arc(x - 3 * dir, y, 1.3, 0, Math.PI * 2);
+      ctx.arc(x + 4 * dir, y, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawWinterWrap(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x - w / 2 - 1, y + h / 2 - 4, w + 2, 5);
+      ctx.beginPath();
+      ctx.arc(x, y - h / 2 + 1, w * 0.55, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y - h / 2 - w * 0.52, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function updateAndDrawPets(pill, bar, isWinter) {
+      if (state.profile.petsEnabled === false) return;
+      for (const pet of pets) {
+        let surfLeft = 14, surfRight = canvas.width - 14, surfY = canvas.height - 6;
+        if (pet.targetSurface === "pill" && pill.right > pill.left) {
+          surfLeft = pill.left + 8; surfRight = pill.right - 8; surfY = pill.top - 2;
+        } else if (pet.targetSurface === "bar" && bar.right > bar.left) {
+          surfLeft = bar.left + 8; surfRight = bar.right - 8; surfY = bar.top - 2;
+        }
+
+        pet.x += pet.dir * pet.speed;
+        if (pet.x < surfLeft) { pet.x = surfLeft; pet.dir = 1; if (Math.random() < 0.35) pet.targetSurface = ["bottom", "pill", "bar"][Math.floor(Math.random() * 3)]; }
+        if (pet.x > surfRight) { pet.x = surfRight; pet.dir = -1; if (Math.random() < 0.35) pet.targetSurface = ["bottom", "pill", "bar"][Math.floor(Math.random() * 3)]; }
+
+        const b = Math.min(topPile.length - 1, Math.max(0, Math.floor(pet.x / 6)));
+        const pileOffset = pet.targetSurface === "pill" ? pillPile[b] : pet.targetSurface === "bar" ? barPile[b] : botPile[b];
+        pet.y += ((surfY - pileOffset) - pet.y) * 0.14;
+
+        const hop = Math.abs(Math.sin(performance.now() * 0.009 + pet.x * 0.04)) * 3.5;
+        const y = pet.y - hop;
+
+        ctx.save();
+        if (pet.kind === "pencil") {
+          ctx.fillStyle = "#facc15"; ctx.fillRect(pet.x - 11, y - 12, 22, 9);
+          ctx.fillStyle = "#f472b6"; ctx.fillRect(pet.x - 14, y - 12, 4, 9);
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath(); ctx.moveTo(pet.x + 11, y - 12); ctx.lineTo(pet.x + 17, y - 7.5); ctx.lineTo(pet.x + 11, y - 3); ctx.fill();
+          drawEyes(pet.x + 1, y - 7.5, pet.dir);
+          if (isWinter) drawWinterWrap(pet.x, y - 7.5, 16, 10, "#ef4444");
+        } else if (pet.kind === "ruler") {
+          ctx.fillStyle = "#38bdf8"; ctx.fillRect(pet.x - 13, y - 10, 26, 8);
+          ctx.fillStyle = "#0f172a";
+          for (let i = -10; i <= 10; i += 5) ctx.fillRect(pet.x + i, y - 10, 1.5, 3);
+          drawEyes(pet.x, y - 5.5, pet.dir);
+          if (isWinter) drawWinterWrap(pet.x, y - 5.5, 18, 9, "#f97316");
+        } else {
+          ctx.fillStyle = "#a855f7"; ctx.fillRect(pet.x - 9, y - 13, 18, 12);
+          ctx.fillStyle = "#f3e8ff"; ctx.fillRect(pet.x - 7, y - 4, 14, 2.5);
+          drawEyes(pet.x, y - 8, pet.dir);
+          if (isWinter) drawWinterWrap(pet.x, y - 8, 16, 11, "#22c55e");
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawWeather() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const w = getEffectiveWeather(state.profile);
+      const speed = state.profile.snowSpeed ?? 1;
+      const pill = relRect(document.getElementById("timePill"));
+      const bar = relRect(document.querySelector(".progress-track"));
+
+      if (w === "snow" || w === "leaves") {
+        for (const p of particles) {
+          p.y += p.vy * speed; p.x += p.vx * speed; p.rot += p.vRot * speed;
+          if (p.x < 0) p.x += canvas.width; if (p.x > canvas.width) p.x -= canvas.width;
+          const b = Math.min(topPile.length - 1, Math.max(0, Math.floor(p.x / 6)));
+          if (speed > 0 && p.x >= pill.left && p.x <= pill.right && Math.abs(p.y - (pill.top - pillPile[b])) < 2.8 && pillPile[b] < 5) pillPile[b] += 0.25;
+          if (speed > 0 && p.x >= bar.left && p.x <= bar.right && Math.abs(p.y - (bar.top - barPile[b])) < 2.8 && barPile[b] < 5) barPile[b] += 0.25;
+          if (p.y >= canvas.height - botPile[b]) {
+            if (speed > 0 && botPile[b] < 10) botPile[b] += 0.35;
+            if (speed > 0 && topPile[b] < 7) topPile[b] += 0.2;
+            p.y = -6; p.x = Math.random() * canvas.width;
+          }
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          if (w === "snow") { ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); }
+          else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.9, p.r * 0.95, 0, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        }
+        const pileColor = w === "snow" ? "rgba(255,255,255,0.42)" : "rgba(245,158,11,0.34)";
+        drawSurfacePile(topPile, 0, canvas.width, 0, 1, pileColor);
+        drawSurfacePile(pillPile, pill.left, pill.right, pill.top, -1, pileColor);
+        drawSurfacePile(barPile, bar.left, bar.right, bar.top, -1, pileColor);
+        drawSurfacePile(botPile, 0, canvas.width, canvas.height, -1, pileColor);
+      } else if (w === "rain") {
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.72)"; ctx.lineWidth = 1.6;
+        for (const p of particles) {
+          p.y += p.vy * Math.max(0.4, speed); p.x += p.vx * Math.max(0.4, speed);
+          if (p.y > canvas.height) { p.y = -12; p.x = Math.random() * canvas.width; }
+          if (p.x < 0) p.x += canvas.width;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2.5, p.y + 11); ctx.stroke();
+        }
+      }
+
+      updateAndDrawPets(pill, bar, w === "snow");
+      requestAnimationFrame(drawWeather);
+    }
+
+    window.addEventListener("resize", () => { resizeCanvas(); syncParticlesCount(); });
+    resizeCanvas();
+    applyProfileToDOM();
+    renderDayTabs();
+    renderSchedule();
+    tick();
+    setInterval(tick, 250);
+    drawWeather();
+  </script>
+</body>
+</html>
